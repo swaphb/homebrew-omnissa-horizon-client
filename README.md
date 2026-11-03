@@ -7,12 +7,10 @@ for immutable desktops such as Bazzite.
 ## Install
 
 ```sh
-brew tap OWNER/omnissa-horizon-client https://github.com/OWNER/homebrew-omnissa-horizon-client.git
-brew install --cask OWNER/omnissa-horizon-client/omnissa-horizon-client
+brew tap swaphb/omnissa-horizon-client https://git.swaphb.com/swaphb/homebrew-omnissa-horizon-client.git
+brew install --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
 horizon-client
 ```
-
-Replace `OWNER` with the GitHub account or organization hosting this repository.
 
 To launch the new 2609 interface directly:
 
