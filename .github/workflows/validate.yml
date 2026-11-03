@@ -1,0 +1,16 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  cask:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Homebrew/actions/setup-homebrew@master
+      - run: brew style --cask Casks/omnissa-horizon-client.rb
+      - run: brew audit --cask --online Casks/omnissa-horizon-client.rb
+      - run: brew fetch --cask Casks/omnissa-horizon-client.rb
