@@ -1,6 +1,6 @@
 cask "omnissa-horizon-client" do
   version "2609,8.20.0,39006907675"
-  sha256 "143f42de6cd218e481b259fbcfcce02f438ee5447fc46367fe20b9a95733ed39"
+  sha256 "c1f6c9de0c2bc5cfe213bd0acbdb27ade8d2e145e14c51b5b20f9d05039391b9"
 
   url "https://download3.omnissa.com/software/CART27FQ3_LIN_2609_TARBALL/Omnissa-Horizon-Client-Linux-#{version.csv.first}-#{version.csv.second}-#{version.csv.third}.tar.gz"
   name "Omnissa Horizon Client"

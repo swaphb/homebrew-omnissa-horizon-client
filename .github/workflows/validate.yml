@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Homebrew/actions/setup-homebrew@master
+      - uses: Homebrew/actions/setup-homebrew@main
       - run: brew style --cask Casks/omnissa-horizon-client.rb
       - run: brew audit --cask --online Casks/omnissa-horizon-client.rb
       - run: brew fetch --cask Casks/omnissa-horizon-client.rb

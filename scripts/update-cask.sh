@@ -49,11 +49,12 @@ url=${fields[3]}
 published_sha256=${fields[4]}
 
 curl --fail --location --show-error --output "$artifact" "$url"
-actual_sha256=$(sha256sum "$artifact" | cut -d ' ' -f 1)
+actual_sha256=$(brew ruby -rdigest -e 'puts Digest::SHA256.file(ARGV.fetch(0)).hexdigest' "$artifact")
 
 if [[ "$published_sha256" != "$actual_sha256" ]]; then
-  printf 'Warning: Omnissa API SHA-256 %s does not match downloaded artifact %s\n' \
+  printf 'Error: Omnissa API SHA-256 %s does not match downloaded artifact %s\n' \
     "$published_sha256" "$actual_sha256" >&2
+  exit 1
 fi
 
 MARKETING_VERSION="$marketing_version" \

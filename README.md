@@ -37,11 +37,6 @@ the cask atomically.
 ./scripts/update-cask.sh
 ```
 
-For release 2609, Omnissa's published MD5 and SHA-1 match the CDN object, but
-its API-provided SHA-256 does not. The cask pins the independently computed
-SHA-256 of the object whose MD5, SHA-1, size, and S3 ETag match Omnissa's
-published metadata.
-
 ## Uninstall
 
 ```sh
