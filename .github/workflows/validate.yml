@@ -13,7 +13,7 @@ jobs:
       # actions/checkout needs Node. homebrew/brew does not include it.
       - name: Checkout
         run: |
-          set -euo pipefail
+          set -eu
           git init --quiet
           git remote add origin "${GITHUB_SERVER_URL%/}/${GITHUB_REPOSITORY}.git"
           askpass=$(mktemp)
