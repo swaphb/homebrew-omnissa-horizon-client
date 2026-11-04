@@ -10,7 +10,25 @@ jobs:
     runs-on: ubuntu-latest
     container: homebrew/brew:latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout needs Node. homebrew/brew does not include it.
+      - name: Checkout
+        run: |
+          set -euo pipefail
+          git init --quiet
+          git remote add origin "${GITHUB_SERVER_URL%/}/${GITHUB_REPOSITORY}.git"
+          askpass=$(mktemp)
+          trap 'rm -f "$askpass"' EXIT
+          printf '%s\n' \
+            '#!/bin/sh' \
+            'case "$1" in' \
+            '  *Username*) printf "%s\n" x-access-token ;;' \
+            '  *) printf "%s\n" "$GITHUB_TOKEN" ;;' \
+            'esac' \
+            > "$askpass"
+          chmod 700 "$askpass"
+          GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
+            git fetch --quiet --depth 1 origin "$GITHUB_REF"
+          git checkout --quiet --detach FETCH_HEAD
       - run: brew style --cask Casks/omnissa-horizon-client.rb
       - run: brew audit --cask --online Casks/omnissa-horizon-client.rb
       - run: brew fetch --cask Casks/omnissa-horizon-client.rb
