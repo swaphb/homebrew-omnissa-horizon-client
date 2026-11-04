@@ -9,11 +9,19 @@ jobs:
   cask:
     runs-on: ubuntu-latest
     container: homebrew/brew:latest
+    env:
+      HOMEBREW_NO_ANALYTICS: 1
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ENV_HINTS: 1
     steps:
       # actions/checkout needs Node. homebrew/brew does not include it.
+      # The cask also has to live under Homebrew's tap directory.
       - name: Checkout
         run: |
           set -eu
+          tap_dir="$(brew --repository)/Library/Taps/swaphb/homebrew-omnissa-horizon-client"
+          mkdir -p "$tap_dir"
+          cd "$tap_dir"
           git init --quiet
           git remote add origin "${GITHUB_SERVER_URL%/}/${GITHUB_REPOSITORY}.git"
           askpass=$(mktemp)
@@ -29,6 +37,6 @@ jobs:
           GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
             git fetch --quiet --depth 1 origin "$GITHUB_REF"
           git checkout --quiet --detach FETCH_HEAD
-      - run: brew style --cask Casks/omnissa-horizon-client.rb
-      - run: brew audit --cask --online Casks/omnissa-horizon-client.rb
-      - run: brew fetch --cask Casks/omnissa-horizon-client.rb
+      - run: brew style --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
+      - run: brew audit --cask --online swaphb/omnissa-horizon-client/omnissa-horizon-client
+      - run: brew fetch --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
