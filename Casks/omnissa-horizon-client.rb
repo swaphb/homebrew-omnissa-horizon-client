@@ -8,7 +8,6 @@ cask "omnissa-horizon-client" do
   homepage "https://www.omnissa.com/products/horizon-8/"
 
   depends_on arch: :x86_64
-  depends_on :linux
 
   generated_script "install-homebrew.sh", content: <<~SH
     #!/bin/bash
