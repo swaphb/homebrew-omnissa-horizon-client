@@ -31,11 +31,12 @@ cask "omnissa-horizon-client" do
     omnissa_lib="$payload/usr/lib/omnissa"
     for launcher in "$payload"/usr/bin/horizon-*; do
       test -f "$launcher" || continue
+      export_line=$(printf 'export LD_LIBRARY_PATH="%s/usr/lib:%s:${LD_LIBRARY_PATH:-}"' "$payload" "$omnissa_lib")
       sed -i \
         -e "s|/usr/lib/omnissa|$omnissa_lib|g" \
         -e "s|/usr/lib/pcoip|$payload/usr/lib/pcoip|g" \
         -e "s|/usr/lib/libclientSdkCPrimitive.so|$payload/usr/lib/libclientSdkCPrimitive.so|g" \
-        -e "1a export LD_LIBRARY_PATH=\"$payload/usr/lib:$omnissa_lib:\${LD_LIBRARY_PATH:-}\"" \
+        -e "1a ${export_line}" \
         "$launcher"
     done
 
