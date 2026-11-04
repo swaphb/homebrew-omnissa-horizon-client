@@ -9,76 +9,82 @@ cask "omnissa-horizon-client" do
 
   depends_on arch: :x86_64
 
-  generated_script "install-homebrew.sh", content: <<~SH
-    #!/bin/bash
-    set -euo pipefail
+  preflight do
+    File.write staged_path/"install-homebrew.sh", <<~SH
+      #!/bin/bash
+      set -euo pipefail
 
-    staged_path=#{staged_path.to_s.shellescape}
-    payload="$staged_path/payload"
-    brew_prefix=#{HOMEBREW_PREFIX.to_s.shellescape}
-    release="#{version.csv.first}-#{version.csv.second}-#{version.csv.third}"
-    source_root="$staged_path/Omnissa-Horizon-Client-Linux-$release/x64"
+      staged_path=#{staged_path.to_s.shellescape}
+      payload="$staged_path/payload"
+      brew_prefix=#{HOMEBREW_PREFIX.to_s.shellescape}
+      release="#{version.csv.first}-#{version.csv.second}-#{version.csv.third}"
+      source_root="$staged_path/Omnissa-Horizon-Client-Linux-$release/x64"
 
-    mkdir -p "$payload"
+      mkdir -p "$payload"
 
-    for component in Client PCoIP; do
-      archive="$source_root/Omnissa-Horizon-$component-$release.x64.tar.gz"
-      test -f "$archive"
-      tar -xzf "$archive" --strip-components=1 -C "$payload"
-    done
+      for component in Client PCoIP; do
+        archive="$source_root/Omnissa-Horizon-$component-$release.x64.tar.gz"
+        test -f "$archive"
+        tar -xzf "$archive" --strip-components=1 -C "$payload"
+      done
 
-    omnissa_lib="$payload/usr/lib/omnissa"
-    for launcher in "$payload"/usr/bin/horizon-*; do
-      test -f "$launcher" || continue
-      export_line=$(printf 'export LD_LIBRARY_PATH="%s/usr/lib:%s:${LD_LIBRARY_PATH:-}"' "$payload" "$omnissa_lib")
+      omnissa_lib="$payload/usr/lib/omnissa"
+      for launcher in "$payload"/usr/bin/horizon-*; do
+        test -f "$launcher" || continue
+        export_line=$(printf 'export LD_LIBRARY_PATH="%s/usr/lib:%s:${LD_LIBRARY_PATH:-}"' "$payload" "$omnissa_lib")
+        sed -i \
+          -e "s|/usr/lib/omnissa|$omnissa_lib|g" \
+          -e "s|/usr/lib/pcoip|$payload/usr/lib/pcoip|g" \
+          -e "s|/usr/lib/libclientSdkCPrimitive.so|$payload/usr/lib/libclientSdkCPrimitive.so|g" \
+          -e "1a ${export_line}" \
+          "$launcher"
+      done
+
+      mkdir -p "$brew_prefix/bin"
+      for command in horizon-client horizon-client-next horizon-client-lib-scan horizon-client-log-collector horizon-url-filter; do
+        test -e "$payload/usr/bin/$command" || continue
+        ln -sfn "$payload/usr/bin/$command" "$brew_prefix/bin/$command"
+      done
+
+      data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+      mkdir -p "$data_home/applications" "$data_home/icons"
+      desktop="$payload/usr/share/applications/horizon.client.desktop"
       sed -i \
-        -e "s|/usr/lib/omnissa|$omnissa_lib|g" \
-        -e "s|/usr/lib/pcoip|$payload/usr/lib/pcoip|g" \
-        -e "s|/usr/lib/libclientSdkCPrimitive.so|$payload/usr/lib/libclientSdkCPrimitive.so|g" \
-        -e "1a ${export_line}" \
-        "$launcher"
-    done
-
-    mkdir -p "$brew_prefix/bin"
-    for command in horizon-client horizon-client-next horizon-client-lib-scan horizon-client-log-collector horizon-url-filter; do
-      test -e "$payload/usr/bin/$command" || continue
-      ln -sfn "$payload/usr/bin/$command" "$brew_prefix/bin/$command"
-    done
-
-    data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
-    mkdir -p "$data_home/applications" "$data_home/icons"
-    desktop="$payload/usr/share/applications/horizon.client.desktop"
-    sed -i \
-      -e "s|^Exec=horizon-client |Exec=$brew_prefix/bin/horizon-client |" \
-      -e "s|^Icon=.*|Icon=$payload/usr/share/icons/horizon-client.png|" \
-      "$desktop"
-    ln -sfn "$desktop" "$data_home/applications/horizon.client.desktop"
-    ln -sfn "$payload/usr/share/icons/horizon-client.png" "$data_home/icons/horizon-client.png"
-  SH
+        -e "s|^Exec=horizon-client |Exec=$brew_prefix/bin/horizon-client |" \
+        -e "s|^Icon=.*|Icon=$payload/usr/share/icons/horizon-client.png|" \
+        "$desktop"
+      ln -sfn "$desktop" "$data_home/applications/horizon.client.desktop"
+      ln -sfn "$payload/usr/share/icons/horizon-client.png" "$data_home/icons/horizon-client.png"
+    SH
+    FileUtils.chmod 0o755, staged_path/"install-homebrew.sh"
+  end
   installer script: "install-homebrew.sh"
 
-  generated_script "uninstall-homebrew.sh", content: <<~SH
-    #!/bin/bash
-    set -euo pipefail
+  uninstall_preflight do
+    File.write staged_path/"uninstall-homebrew.sh", <<~SH
+      #!/bin/bash
+      set -euo pipefail
 
-    staged_path=#{staged_path.to_s.shellescape}
-    brew_prefix=#{HOMEBREW_PREFIX.to_s.shellescape}
+      staged_path=#{staged_path.to_s.shellescape}
+      brew_prefix=#{HOMEBREW_PREFIX.to_s.shellescape}
 
-    remove_owned_link() {
-      local path="$1"
-      if [[ -L "$path" && "$(readlink "$path")" == "$staged_path"/* ]]; then
-        rm "$path"
-      fi
-    }
+      remove_owned_link() {
+        local path="$1"
+        if [[ -L "$path" && "$(readlink "$path")" == "$staged_path"/* ]]; then
+          rm "$path"
+        fi
+      }
 
-    for command in horizon-client horizon-client-next horizon-client-lib-scan horizon-client-log-collector horizon-url-filter; do
-      remove_owned_link "$brew_prefix/bin/$command"
-    done
+      for command in horizon-client horizon-client-next horizon-client-lib-scan horizon-client-log-collector horizon-url-filter; do
+        remove_owned_link "$brew_prefix/bin/$command"
+      done
 
-    data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
-    remove_owned_link "$data_home/applications/horizon.client.desktop"
-    remove_owned_link "$data_home/icons/horizon-client.png"
-  SH
+      data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+      remove_owned_link "$data_home/applications/horizon.client.desktop"
+      remove_owned_link "$data_home/icons/horizon-client.png"
+    SH
+    FileUtils.chmod 0o755, staged_path/"uninstall-homebrew.sh"
+  end
   uninstall script: "uninstall-homebrew.sh"
 
   caveats <<~EOS
