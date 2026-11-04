@@ -8,6 +8,7 @@ cask "omnissa-horizon-client" do
   homepage "https://www.omnissa.com/products/horizon-8/"
 
   depends_on arch: :x86_64
+  depends_on :linux
 
   preflight do
     File.write staged_path/"install-homebrew.sh", <<~SH
