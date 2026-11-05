@@ -20,6 +20,11 @@ cask "omnissa-horizon-client" do
     release="#{version.csv.first}-#{version.csv.second}-#{version.csv.third}"
     source_root="$staged_path/Omnissa-Horizon-Client-Linux-$release/x64"
 
+    if ! command -v bwrap >/dev/null 2>&1; then
+      echo "bubblewrap is required to expose Horizon's relocated plug-ins on Bazzite" >&2
+      exit 1
+    fi
+
     mkdir -p "$payload"
 
     for component in Client PCoIP; do
@@ -39,11 +44,46 @@ cask "omnissa-horizon-client" do
         "$launcher"
     done
 
+    # horizon-protocol has absolute, compiled-in plug-in paths under /usr/lib.
+    # Use a private mount namespace so those paths resolve to the Caskroom
+    # payload without modifying Bazzite's immutable /usr.
+    wrapper="$payload/usr/bin/horizon-homebrew-wrapper"
+    cat >"$wrapper" <<'WRAPPER'
+    #!/bin/bash
+    set -euo pipefail
+
+    payload=__PAYLOAD__
+    command_name="$(basename "$0")"
+    vendor_command="$payload/usr/bin/$command_name"
+
+    if [[ ! -x "$vendor_command" ]]; then
+      echo "Horizon command not found: $vendor_command" >&2
+      exit 1
+    fi
+
+    exec bwrap \
+      --dev-bind / / \
+      --ro-bind "$payload/usr/lib/omnissa" /usr/lib/omnissa \
+      --ro-bind "$payload/usr/lib/pcoip" /usr/lib/pcoip \
+      --ro-bind "$payload/usr/lib/libclientSdkCPrimitive.so" /usr/lib/libclientSdkCPrimitive.so \
+      -- "$vendor_command" "$@"
+    WRAPPER
+    sed -i "s|__PAYLOAD__|$payload|" "$wrapper"
+    chmod 755 "$wrapper"
+
     mkdir -p "$brew_prefix/bin"
     for command in horizon-client horizon-client-next horizon-client-lib-scan horizon-client-log-collector horizon-url-filter; do
       test -e "$payload/usr/bin/$command" || continue
-      ln -sfn "$payload/usr/bin/$command" "$brew_prefix/bin/$command"
+      ln -sfn "$wrapper" "$brew_prefix/bin/$command"
     done
+
+    rtav_plugin="$payload/usr/lib/pcoip/vchan_plugins/libviewMMDevRedir.so"
+    test -f "$rtav_plugin"
+    if missing="$(LD_LIBRARY_PATH="$payload/usr/lib:$omnissa_lib" ldd "$rtav_plugin" | sed -n '/not found/p')" && [[ -n "$missing" ]]; then
+      echo "Horizon Real-Time Audio-Video has missing host libraries:" >&2
+      echo "$missing" >&2
+      exit 1
+    fi
 
     data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
     mkdir -p "$data_home/applications" "$data_home/icons"
@@ -82,8 +122,10 @@ cask "omnissa-horizon-client" do
   uninstall script: "uninstall-homebrew.sh"
 
   caveats <<~EOS
-    This cask installs the unprivileged Horizon Client and mandatory display-protocol
-    payload in Homebrew's Caskroom. It does not install USB redirection, udev rules,
+    This cask installs the unprivileged Horizon Client, PCoIP, and Real-Time
+    Audio-Video payload in Homebrew's Caskroom. It uses bubblewrap at launch to
+    expose vendor plug-ins at their compiled-in /usr/lib paths without modifying
+    Bazzite's immutable /usr. It does not install USB redirection, udev rules,
     scanner redirection, serial-port redirection, or integrated printing because
     those components require root-owned host changes.
 
