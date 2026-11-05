@@ -63,6 +63,8 @@ cask "omnissa-horizon-client" do
 
     exec bwrap \
       --dev-bind / / \
+      --overlay-src /usr/lib \
+      --tmp-overlay /usr/lib \
       --ro-bind "$payload/usr/lib/omnissa" /usr/lib/omnissa \
       --ro-bind "$payload/usr/lib/pcoip" /usr/lib/pcoip \
       --ro-bind "$payload/usr/lib/libclientSdkCPrimitive.so" /usr/lib/libclientSdkCPrimitive.so \
