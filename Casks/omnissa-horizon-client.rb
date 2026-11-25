@@ -97,8 +97,6 @@ cask "omnissa-horizon-client" do
     ln -sfn "$desktop" "$data_home/applications/horizon.client.desktop"
     ln -sfn "$payload/usr/share/icons/horizon-client.png" "$data_home/icons/horizon-client.png"
   SH
-  installer script: "install-homebrew.sh"
-
   generated_script "uninstall-homebrew.sh", content: <<~SH
     #!/bin/bash
     set -euo pipefail
@@ -121,6 +119,8 @@ cask "omnissa-horizon-client" do
     remove_owned_link "$data_home/applications/horizon.client.desktop"
     remove_owned_link "$data_home/icons/horizon-client.png"
   SH
+
+  installer script: "install-homebrew.sh"
   uninstall script: "uninstall-homebrew.sh"
 
   caveats <<~EOS
