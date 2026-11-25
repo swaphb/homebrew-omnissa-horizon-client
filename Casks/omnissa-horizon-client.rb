@@ -7,6 +7,10 @@ cask "omnissa-horizon-client" do
   desc "Client for Omnissa Horizon virtual desktops and applications"
   homepage "https://www.omnissa.com/products/horizon-8/"
 
+  livecheck do
+    skip "Version updates are handled by scripts/update-cask.sh using the Omnissa catalog API"
+  end
+
   depends_on arch: :x86_64
   depends_on :linux
 
@@ -40,7 +44,7 @@ cask "omnissa-horizon-client" do
         -e "s|/usr/lib/omnissa|$omnissa_lib|g" \
         -e "s|/usr/lib/pcoip|$payload/usr/lib/pcoip|g" \
         -e "s|/usr/lib/libclientSdkCPrimitive.so|$payload/usr/lib/libclientSdkCPrimitive.so|g" \
-        -e "1a export LD_LIBRARY_PATH=\"$payload/usr/lib:$omnissa_lib:\${LD_LIBRARY_PATH:-}\"" \
+        -e "1a export LD_LIBRARY_PATH=\\"$payload/usr/lib:$omnissa_lib\\${LD_LIBRARY_PATH:+:\\$LD_LIBRARY_PATH}\\"" \
         "$launcher"
     done
 
@@ -97,8 +101,6 @@ cask "omnissa-horizon-client" do
     ln -sfn "$desktop" "$data_home/applications/horizon.client.desktop"
     ln -sfn "$payload/usr/share/icons/horizon-client.png" "$data_home/icons/horizon-client.png"
   SH
-  installer script: "install-homebrew.sh"
-
   generated_script "uninstall-homebrew.sh", content: <<~SH
     #!/bin/bash
     set -euo pipefail
@@ -121,6 +123,8 @@ cask "omnissa-horizon-client" do
     remove_owned_link "$data_home/applications/horizon.client.desktop"
     remove_owned_link "$data_home/icons/horizon-client.png"
   SH
+  installer script: "install-homebrew.sh"
+
   uninstall script: "uninstall-homebrew.sh"
 
   caveats <<~EOS

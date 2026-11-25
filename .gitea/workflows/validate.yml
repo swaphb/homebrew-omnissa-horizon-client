@@ -9,8 +9,44 @@ jobs:
   cask:
     runs-on: ubuntu-latest
     container: homebrew/brew:latest
+    env:
+      HOMEBREW_NO_ANALYTICS: 1
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ENV_HINTS: 1
     steps:
-      - uses: actions/checkout@v4
-      - run: brew style --cask Casks/omnissa-horizon-client.rb
-      - run: brew audit --cask --online Casks/omnissa-horizon-client.rb
-      - run: brew fetch --cask Casks/omnissa-horizon-client.rb
+      # Pin a version new enough for the Linux cask DSL for repeatable validation.
+      # Update this tag when the cask needs newer Homebrew features.
+      - name: Update Homebrew
+        run: |
+          git -C "$(brew --repository)" fetch --quiet --depth=1 https://github.com/Homebrew/brew.git refs/tags/7.0.11
+          git -C "$(brew --repository)" checkout --quiet --detach FETCH_HEAD
+      # actions/checkout needs Node. homebrew/brew does not include it.
+      # The cask also has to live under Homebrew's tap directory.
+      - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          tap_dir="$(brew --repository)/Library/Taps/swaphb/homebrew-omnissa-horizon-client"
+          mkdir -p "$tap_dir"
+          cd "$tap_dir"
+          git init --quiet
+          git remote add origin "${GITHUB_SERVER_URL%/}/${GITHUB_REPOSITORY}.git"
+          askpass=$(mktemp)
+          trap 'rm -f "$askpass"' EXIT
+          printf '%s\n' \
+            '#!/bin/sh' \
+            'case "$1" in' \
+            '  *Username*) printf "%s\n" x-access-token ;;' \
+            '  *) printf "%s\n" "$GITHUB_TOKEN" ;;' \
+            'esac' \
+            > "$askpass"
+          chmod 700 "$askpass"
+          GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
+            git fetch --quiet --depth 1 origin "$GITHUB_REF"
+          git checkout --quiet --detach FETCH_HEAD
+      - run: brew trust --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
+      - run: brew style --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
+      - run: bash "$(brew --repository)/Library/Taps/swaphb/homebrew-omnissa-horizon-client/scripts/test-generated-installer.sh"
+      - run: brew audit --cask --online swaphb/omnissa-horizon-client/omnissa-horizon-client
+      - run: brew fetch --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
