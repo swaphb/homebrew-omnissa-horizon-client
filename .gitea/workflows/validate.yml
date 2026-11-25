@@ -14,7 +14,8 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_ENV_HINTS: 1
     steps:
-      # The published container is older than the Linux cask DSL used here.
+      # Pin a version new enough for the Linux cask DSL for repeatable validation.
+      # Update this tag when the cask needs newer Homebrew features.
       - name: Update Homebrew
         run: |
           git -C "$(brew --repository)" fetch --quiet --depth=1 https://github.com/Homebrew/brew.git refs/tags/7.0.11
@@ -22,6 +23,8 @@ jobs:
       # actions/checkout needs Node. homebrew/brew does not include it.
       # The cask also has to live under Homebrew's tap directory.
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
           tap_dir="$(brew --repository)/Library/Taps/swaphb/homebrew-omnissa-horizon-client"
@@ -44,5 +47,6 @@ jobs:
           git checkout --quiet --detach FETCH_HEAD
       - run: brew trust --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
       - run: brew style --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
+      - run: bash "$(brew --repository)/Library/Taps/swaphb/homebrew-omnissa-horizon-client/scripts/test-generated-installer.sh"
       - run: brew audit --cask --online swaphb/omnissa-horizon-client/omnissa-horizon-client
       - run: brew fetch --cask swaphb/omnissa-horizon-client/omnissa-horizon-client

@@ -44,7 +44,7 @@ cask "omnissa-horizon-client" do
         -e "s|/usr/lib/omnissa|$omnissa_lib|g" \
         -e "s|/usr/lib/pcoip|$payload/usr/lib/pcoip|g" \
         -e "s|/usr/lib/libclientSdkCPrimitive.so|$payload/usr/lib/libclientSdkCPrimitive.so|g" \
-        -e "1a export LD_LIBRARY_PATH="$payload/usr/lib:$omnissa_lib:${LD_LIBRARY_PATH:-}"" \
+        -e "1a export LD_LIBRARY_PATH=\\"$payload/usr/lib:$omnissa_lib\\${LD_LIBRARY_PATH:+:\\$LD_LIBRARY_PATH}\\"" \
         "$launcher"
     done
 
