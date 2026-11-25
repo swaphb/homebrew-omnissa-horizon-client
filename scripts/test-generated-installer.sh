@@ -16,7 +16,7 @@ class CaskFixture
   end
 
   def version(value = nil)
-    @version = value if value
+    @version = VersionFixture.new(value) if value
     @version
   end
 
@@ -24,12 +24,25 @@ class CaskFixture
     File.write(File.join(TEST_ROOT, name), content)
   end
 
-  def method_missing(*)
+  def livecheck(&block)
+    LivecheckFixture.new.instance_eval(&block)
+  end
+
+  %i[sha256 url name desc homepage depends_on installer uninstall caveats].each do |name|
+    define_method(name) { |*| nil }
   end
 end
-class String
+class LivecheckFixture
+  def skip(*)
+  end
+end
+class VersionFixture
+  def initialize(value)
+    @value = value
+  end
+
   def csv
-    parts = split(",")
+    parts = @value.split(",")
     Struct.new(:first, :second, :third).new(*parts)
   end
 end
@@ -53,7 +66,7 @@ touch "$tmp/client/usr/share/icons/horizon-client.png" "$tmp/client/usr/lib/libc
   "$tmp/pcoip/usr/lib/pcoip/vchan_plugins/libviewMMDevRedir.so"
 tar -czf "$source_root/Omnissa-Horizon-Client-$release.x64.tar.gz" -C "$tmp/client" .
 tar -czf "$source_root/Omnissa-Horizon-PCoIP-$release.x64.tar.gz" -C "$tmp/pcoip" .
-printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/bwrap"
+printf '#!/bin/bash\nprintf "%%s\\n" "$@" > "$BWRAP_ARGS"\n' > "$tmp/bin/bwrap"
 printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/ldd"
 chmod +x "$tmp/bin/bwrap" "$tmp/bin/ldd"
 
@@ -66,4 +79,27 @@ actual=$(LD_LIBRARY_PATH=/launch-time bash "$launcher")
 [[ "$actual" == "$expected:/launch-time" ]] || { printf 'Unexpected launch path: %s\n' "$actual" >&2; exit 1; }
 actual=$(env -u LD_LIBRARY_PATH bash "$launcher")
 [[ "$actual" == "$expected" ]] || { printf 'Unexpected empty launch path: %s\n' "$actual" >&2; exit 1; }
-printf 'Generated installer and launcher checks passed.\n'
+
+payload="$tmp/stage/payload"
+wrapper="$payload/usr/bin/horizon-homebrew-wrapper"
+bash -n "$wrapper"
+[[ -x "$wrapper" && "$(readlink "$tmp/prefix/bin/horizon-client")" == "$wrapper" ]]
+PATH="$tmp/bin:$PATH" BWRAP_ARGS="$tmp/bwrap-args" "$tmp/prefix/bin/horizon-client" 'argument with spaces'
+printf '%s\n' --dev-bind / / --overlay-src /usr/lib --tmp-overlay /usr/lib \
+  --ro-bind "$payload/usr/lib/omnissa" /usr/lib/omnissa \
+  --ro-bind "$payload/usr/lib/pcoip" /usr/lib/pcoip \
+  --ro-bind "$payload/usr/lib/libclientSdkCPrimitive.so" /usr/lib/libclientSdkCPrimitive.so \
+  -- "$launcher" 'argument with spaces' > "$tmp/expected-bwrap-args"
+diff -u "$tmp/expected-bwrap-args" "$tmp/bwrap-args"
+
+desktop="$payload/usr/share/applications/horizon.client.desktop"
+printf 'Exec=%s/bin/horizon-client %%U\nIcon=%s/usr/share/icons/horizon-client.png\n' \
+  "$tmp/prefix" "$payload" > "$tmp/expected-desktop"
+diff -u "$tmp/expected-desktop" "$desktop"
+[[ "$(readlink "$tmp/data/applications/horizon.client.desktop")" == "$desktop" ]]
+[[ "$(readlink "$tmp/data/icons/horizon-client.png")" == "$payload/usr/share/icons/horizon-client.png" ]]
+
+XDG_DATA_HOME="$tmp/data" bash "$tmp/uninstall-homebrew.sh"
+[[ ! -e "$tmp/prefix/bin/horizon-client" && ! -L "$tmp/prefix/bin/horizon-client" ]]
+[[ ! -L "$tmp/data/applications/horizon.client.desktop" && ! -L "$tmp/data/icons/horizon-client.png" ]]
+printf 'Generated installer, launcher, wrapper, desktop, and uninstall checks passed.\n'
