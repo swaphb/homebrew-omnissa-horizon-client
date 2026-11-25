@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     container: homebrew/brew:latest
     steps:
+      # The Homebrew image does not include the Node runtime required by checkout.
+      - run: brew install node
       - uses: actions/checkout@v4
       - run: brew style --cask Casks/omnissa-horizon-client.rb
       - run: brew audit --cask --online Casks/omnissa-horizon-client.rb
