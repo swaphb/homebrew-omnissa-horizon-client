@@ -7,6 +7,10 @@ cask "omnissa-horizon-client" do
   desc "Client for Omnissa Horizon virtual desktops and applications"
   homepage "https://www.omnissa.com/products/horizon-8/"
 
+  livecheck do
+    skip "Version updates are handled by scripts/update-cask.sh using the Omnissa catalog API"
+  end
+
   depends_on arch: :x86_64
   depends_on :linux
 
