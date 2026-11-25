@@ -8,7 +8,9 @@ on:
 jobs:
   cask:
     runs-on: ubuntu-latest
-    container: homebrew/brew:latest
+    container:
+      image: homebrew/brew:latest
+      options: --platform linux/arm64
     env:
       HOMEBREW_NO_ANALYTICS: 1
       HOMEBREW_NO_AUTO_UPDATE: 1
