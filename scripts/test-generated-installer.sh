@@ -4,14 +4,15 @@ set -euo pipefail
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export TEST_ROOT="$tmp"
 
 # Evaluate the real cask with a minimal DSL to capture its generated scripts.
-ruby -rshellwords - "$repo_root/Casks/omnissa-horizon-client.rb" <<'RUBY'
-HOMEBREW_PREFIX = File.join(ENV.fetch("TEST_ROOT"), "prefix")
+brew ruby -rshellwords - "$tmp" "$repo_root/Casks/omnissa-horizon-client.rb" <<'RUBY'
+TEST_ROOT = ARGV.shift
+Object.send(:remove_const, :HOMEBREW_PREFIX) if defined?(HOMEBREW_PREFIX)
+HOMEBREW_PREFIX = File.join(TEST_ROOT, "prefix")
 class CaskFixture
   def staged_path
-    File.join(ENV.fetch("TEST_ROOT"), "stage")
+    File.join(TEST_ROOT, "stage")
   end
 
   def version(value = nil)
@@ -20,7 +21,7 @@ class CaskFixture
   end
 
   def generated_script(name, content:)
-    File.write(File.join(ENV.fetch("TEST_ROOT"), name), content)
+    File.write(File.join(TEST_ROOT, name), content)
   end
 
   def method_missing(*)
