@@ -119,8 +119,8 @@ cask "omnissa-horizon-client" do
     remove_owned_link "$data_home/applications/horizon.client.desktop"
     remove_owned_link "$data_home/icons/horizon-client.png"
   SH
-
   installer script: "install-homebrew.sh"
+
   uninstall script: "uninstall-homebrew.sh"
 
   caveats <<~EOS
