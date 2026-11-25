@@ -42,6 +42,7 @@ jobs:
           GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
             git fetch --quiet --depth 1 origin "$GITHUB_REF"
           git checkout --quiet --detach FETCH_HEAD
+      - run: brew trust --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
       - run: brew style --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
       - run: brew audit --cask --online swaphb/omnissa-horizon-client/omnissa-horizon-client
       - run: brew fetch --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
