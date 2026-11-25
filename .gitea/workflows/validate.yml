@@ -38,5 +38,5 @@ jobs:
             git fetch --quiet --depth 1 origin "$GITHUB_REF"
           git checkout --quiet --detach FETCH_HEAD
       - run: brew style --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
-      - run: brew audit --cask --online swaphb/omnissa-horizon-client/omnissa-horizon-client
+      - run: brew audit --debug --cask --online swaphb/omnissa-horizon-client/omnissa-horizon-client
       - run: brew fetch --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
