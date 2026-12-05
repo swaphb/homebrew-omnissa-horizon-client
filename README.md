@@ -7,7 +7,7 @@ desktop such as Bazzite can install it.
 ## Install
 
 ```sh
-brew tap swaphb/omnissa-horizon-client https://git.swaphb.com/swaphb/homebrew-omnissa-horizon-client.git
+brew tap swaphb/omnissa-horizon-client https://github.com/swaphb/homebrew-omnissa-horizon-client.git
 brew install --cask swaphb/omnissa-horizon-client/omnissa-horizon-client
 horizon-client
 ```
